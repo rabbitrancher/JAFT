@@ -1,19 +1,28 @@
+import type { entries } from "$lib/server/db/schema";
 import { toTitleCase } from "../utils/format";
 
+type EntryRow = typeof entries.$inferSelect;
+
 /**
- * An array of all possible column keys in the table.
- * This array should be kept in sync with the schema.
+ * Maps each display column to its schema column (see $lib/server/db/schema.ts).
  */
-export const COLUMN_KEYS = [
-	"date",
-	"amount",
-	"type",
-	"account",
-	"to_account",
-	"category",
-	"description",
-	"notes",
-] as const;
+export const COLUMN_MAP = {
+	date: "date",
+	amount: "amount",
+	type: "type",
+	account: "account_id",
+	to_account: "to_account_id",
+	category: "category_id",
+	description: "description",
+	notes: "notes",
+} as const satisfies Record<string, keyof EntryRow>;
+
+export type ColumnKey = keyof typeof COLUMN_MAP;
+/**
+ * An array of all possible column keys in the table, kept in sync with the
+ * schema.
+ */
+export const COLUMN_KEYS = Object.keys(COLUMN_MAP) as ColumnKey[];
 
 /**
  * A type representing a single column key in the table.
@@ -44,7 +53,7 @@ function formatLabel(key: string): string {
 }
 
 /**
- * All possible table headers
+ * All possible table headers (key: formatted label)
  */
 export const ALL_HEADERS: Header[] = COLUMN_KEYS.map((key) => ({
 	key,

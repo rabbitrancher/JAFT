@@ -14,6 +14,10 @@ export interface NetWorthChart {
 	byTypePerAccount: Record<AccountType, Record<AccountId, DataPoint[]>>;
 }
 
+/**
+ * Represents a popular description card, storing the name, how many times it's
+ * been used, and the total spent
+ */
 export interface PopularDescription {
 	description: string;
 	count: number;

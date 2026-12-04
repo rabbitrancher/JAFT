@@ -2,7 +2,7 @@
 	import type { PopularDescription } from "$lib/types/graphs/graphs";
 	import { formatCurrency } from "$lib/utils/format";
 
-	let { descriptions } = $props<{ descriptions: PopularDescription[] }>();
+	let { descriptions = [] }: { descriptions?: PopularDescription[] } = $props();
 
 	let maxCount = $derived(Math.max(...descriptions.map((d: PopularDescription) => d.count), 1));
 </script>

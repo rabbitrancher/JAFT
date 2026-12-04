@@ -1,13 +1,14 @@
-export type TransactionType = "income" | "expense" | "transfer";
+import type { AccountName } from "./accounts";
+import type { DateString } from "./graphs/types";
 
-type AccountName = string;
+export type TransactionType = "income" | "expense" | "transfer";
 
 /**
  * Represents a single transaction entry.
  */
 export type Entry = {
 	id: number;
-	date: string;
+	date: DateString;
 	amount: number;
 	type: TransactionType;
 	/**

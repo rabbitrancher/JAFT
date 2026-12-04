@@ -11,10 +11,10 @@
 		Trash2,
 	} from "@lucide/svelte/icons";
 	import { Lock } from "@lucide/svelte/icons";
-	import { accountTypes, type AccountType } from "$lib/types/accounts.js";
+	import { accountTypes, type Account, type AccountType } from "$lib/types/accounts.js";
 
 	let { data } = $props();
-	let allAccounts = $derived(data.allAccounts);
+	let allAccounts: Account[] = $derived(data.allAccounts);
 
 	$effect(() => {
 		allAccounts = data.allAccounts;
@@ -271,9 +271,8 @@
 						<span class="center-inside">
 							{#if editingAccount.id == account.id}
 								<span title="Save Changes">
-									<Save class="clickable" size={16} onclick={() => saveAccount(account)}
-									></Save></span
-								>
+									<Save class="clickable" size={16} onclick={() => saveAccount(account)}></Save>
+								</span>
 								<div class="account-info">
 									<input type="text" bind:value={editingAccount.name} />
 									<select class="account-type-select" bind:value={editingAccount.type}>
@@ -282,25 +281,24 @@
 										{/each}
 									</select>
 								</div>
-							{:else}<span title="Edit Account Name"
-									><Pencil class="clickable" size={16} onclick={() => editAccount(account)}
-									></Pencil></span
-								>
+							{:else}<span title="Edit Account Name">
+									<Pencil class="clickable" size={16} onclick={() => editAccount(account)}></Pencil>
+								</span>
 								<div class="account-info">
 									<span>{account.name}</span>
 									<span class="account-type">{account.type}</span>
 								</div>
-							{/if}</span
-						>
+							{/if}
+						</span>
 
 						<span title="Archive Account">
 							<Archive class="clickable" size={16} onclick={() => archive(account)} />
 						</span>
 					</div>
 				{/each}
-				<button type="button" class="account-card-btn" onclick={() => makeNewAccount()}
-					>Create New</button
-				>
+				<button type="button" class="account-card-btn" onclick={() => makeNewAccount()}>
+					Create New
+				</button>
 			</div>
 			<div>
 				Archived Accounts
@@ -322,8 +320,8 @@
 							{/if}
 							<div class="account-info">
 								{account.name}
-							</div></span
-						>
+							</div>
+						</span>
 						<span title="Un-Archive Account">
 							<ArchiveRestore class="clickable" size={16} onclick={() => unArchive(account)} />
 						</span>
@@ -347,12 +345,13 @@
 				class="pill pill-icon"
 				class:active={categoriesEnforced}
 				onclick={() => toggleLockedCategories()}
-				>{#if categoriesEnforced}
+			>
+				{#if categoriesEnforced}
 					<Lock /> Locked
 				{:else}
 					<LockOpen /> Unlocked
-				{/if}</button
-			>
+				{/if}
+			</button>
 		</div>
 	</div>
 </div>
@@ -369,12 +368,13 @@
 				class="pill pill-icon"
 				class:active={descriptionRequired}
 				onclick={() => toggleDescriptionRequired()}
-				>{#if descriptionRequired}
+			>
+				{#if descriptionRequired}
 					<Lock /> Required
 				{:else}
 					<LockOpen /> Not Required
-				{/if}</button
-			>
+				{/if}
+			</button>
 		</div>
 	</div>
 </div>

@@ -19,8 +19,6 @@ import type {
 import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 
 /**
- * Loads the necessary data for the application.
- *
  * This function fetches and processes data from the database, including the
  * user's summary, net worth chart, category chart, and spending trends.
  *
@@ -57,11 +55,9 @@ export async function load() {
 }
 
 /**
- * Retrieves a summary of the user's financial data, including their current net
- * worth and a chart of their net worth over time.
- *
- * This function queries the database for all entries, calculates the user's
- * current net worth and net worth chart points, and returns them as an object.
+ * Retrieves a summary of the user's financial data by querying the database for
+ * all entries, calculating the user's current net worth and net worth chart
+ * points, and returning them as an object.
  *
  * @returns A promise resolving to an object containing the user's summary and
  * net worth chart data
@@ -123,10 +119,8 @@ async function getSummaryAndNetWorth() {
 	const dailyNetChangeByType = new Map<AccountType, DailyBalanceChanges>();
 
 	/**
-	 * Adds a change in account balance for a specific date, keyed by account ID.
-	 *
-	 * This function updates the daily net change for the given account ID and date.
-	 * It also determines the account type for the given account ID and calls
+	 * Updates the daily net change for the given account ID and date.
+	 * Also determines the account type for the given account ID and calls
 	 * `addAccountTypeChange` to update the daily net change for the account type.
 	 *
 	 * @param accountId The ID of the account to update.
@@ -138,7 +132,9 @@ async function getSummaryAndNetWorth() {
 		dateStr: DateString,
 		amount: BalanceChange,
 	) {
-		if (accountId === null) return;
+		if (accountId === null) {
+			return;
+		}
 
 		const netChangesForAccount = dailyNetChangeByAccount.get(accountId) ?? {};
 		netChangesForAccount[dateStr] = (netChangesForAccount[dateStr] || 0) + amount;
@@ -150,7 +146,7 @@ async function getSummaryAndNetWorth() {
 	}
 
 	/**
-	 * Adds a change in account balance for a specific date, keyed by account type.
+	 *  Updates the daily net change for the given account type and date.
 	 *
 	 * @param accountType The type of the account to update.
 	 * @param dateStr The date of the change, in the format 'YYYY-MM-DD'.
@@ -161,7 +157,9 @@ async function getSummaryAndNetWorth() {
 		dateStr: DateString,
 		amount: BalanceChange,
 	) {
-		if (accountType === null) return;
+		if (accountType === null) {
+			return;
+		}
 
 		const netChangesForType = dailyNetChangeByType.get(accountType) ?? {};
 		netChangesForType[dateStr] = (netChangesForType[dateStr] || 0) + amount;
@@ -176,7 +174,7 @@ async function getSummaryAndNetWorth() {
 	 * It then updates the total, yearly, and monthly amounts in the entry based on the given date and amount.
 	 *
 	 * @param map The map to update, where keys are AccountId or AccountType and values are MoneyMovement objects.
-	 * @param key The key to look up in the map, or null to do nothing.
+	 * @param key The key to look up in the map, or null to do nothing. Can either be an AccountID or an AccountType.
 	 * @param dateStr The date string to use for determining the yearly and monthly buckets.
 	 * @param amount The amount to add to the MoneyMovement entry.
 	 * @template K The type of key, which must be either AccountId or AccountType.
@@ -227,12 +225,14 @@ async function getSummaryAndNetWorth() {
 			return;
 		}
 
+		// expenses are negatives, incomes are positives
 		const amount = e.type === "expense" ? -Math.abs(e.amount) : Math.abs(e.amount);
 
 		dailyNetChanges[dateStr] = (dailyNetChanges[dateStr] || 0) + amount;
 
 		addAccountChange(e.accountId, dateStr, amount);
 
+		// retrieve the MoneyMovements associated with the entry
 		const moneyMovement = e.type === "expense" ? expenses : incomes;
 
 		const moneyMovementByAccount = e.type === "expense" ? expensesByAccount : incomesByAccount;
@@ -382,10 +382,9 @@ async function getSummaryAndNetWorth() {
 }
 
 /**
- * Retrieves a chart of spending by category.
- *
- * This function queries the database for all entries, joins them with their
- * corresponding categories, and returns a chart of spending by category. "Transfer" entries are ignored.
+ * Queries the database for all entries, joins them with their corresponding
+ * categories, and returns a chart of spending by category. "Transfer" entries
+ * are ignored.
  *
  * @returns A promise resolving to an object containing the category chart data
  */
@@ -416,8 +415,8 @@ async function getCategoryChart() {
 			} => e.category !== null && e.accountType !== null && !!e.date,
 		)
 		.map((e) => ({
-			x: new Date(e.date + "T00:00:00").toISOString().split("T")[0],
-			y: Math.abs(e.amount),
+			date: new Date(e.date + "T00:00:00").toISOString().split("T")[0],
+			amount: Math.abs(e.amount),
 			category: e.category,
 			cashFlowType: e.type,
 			accountId: e.accountId,
@@ -429,10 +428,7 @@ async function getCategoryChart() {
 }
 
 /**
- * Retrieves a summary of spending trends, both combined across all accounts and
- * broken out per account.
- *
- * This function queries the database once for all expense entries, then derives
+ * Queries the database once for all expense entries, then derives
  * monthly totals, moving averages, and the rest of the trend summary from that
  * single result set, once for all accounts combined, and once more per account
  * so the client can switch views without a refetch.
@@ -568,16 +564,18 @@ async function getSpendingTrends() {
 }
 
 /**
- * Retrieves the most frequently occurring expense descriptions across all accounts.
+ * Retrieves the most frequently occurring expense descriptions across all
+ * accounts.
  *
- * This function queries the database for all entries with non-empty descriptions,
- * then aggregates the results by description, counting occurrences and summing
- * amounts per description. The results are returned as a combined list, plus
- * separate lists per account and per account type.
+ * It does this by querying the database for all entries with non-empty
+ * descriptions, then aggregates the results by description, counting
+ * occurrences and summing amounts per description. The results are returned as
+ * a combined list, plus separate lists per account and per account type.
  *
- * @param limit The maximum number of descriptions to return in each list (default: 10)
- * @returns A promise resolving to an object containing the combined popular descriptions,
- * plus popular descriptions by account and by account type.
+ * @param limit The maximum number of descriptions to return in each list
+ * (default: 10)
+ * @returns A promise resolving to an object containing the combined popular
+ * descriptions, plus popular descriptions by account and by account type.
  */
 async function getPopularDescriptions(limit = 10) {
 	const rows = await db
@@ -643,10 +641,10 @@ async function getPopularDescriptions(limit = 10) {
  * Retrieves each active (non-archived) account's current balance.
  *
  * Archived accounts are excluded here since this is the list the UI uses to
- * populate the account filter, the per-account chart lines, and this panel
- * itself — archived accounts are kept out of all three. Their history still
- * counts toward the combined (all-accounts) totals elsewhere, since that money
- * and activity are real; only the individual-account breakdown drops them.
+ * populate the account filter, the per-account chart lines, and this
+ * corresponding panel. Their history still counts toward the combined
+ * (all-accounts) totals elsewhere, since that money and activity are real, only
+ * the individual-account breakdown drops them.
  *
  * Balance = starting balance, plus income, minus expenses, plus transfers
  * received, minus transfers sent.

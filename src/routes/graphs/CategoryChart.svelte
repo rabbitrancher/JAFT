@@ -16,6 +16,7 @@
 	import { generatePalette } from "$lib/utils/colors";
 	import type { CategoryPoint } from "$lib/types/graphs/types";
 	import type { CategoryChartProps } from "$lib/types/graphs/props";
+
 	Chart.register(
 		ArcElement,
 		BarController,
@@ -26,7 +27,15 @@
 		Tooltip,
 	);
 
-	let { points, timeRange = $bindable("all") }: CategoryChartProps = $props();
+	let { points, cashFlowType, timeRange = $bindable("all") }: CategoryChartProps = $props();
+
+	// Everything that differs between the two charts lives here.
+	const CONFIG = {
+		expense: { storageKey: "expenses_excluded_categories", suffix: "of spending" },
+		income: { storageKey: "income_excluded_categories", suffix: "of income" },
+	} as const;
+
+	const config = $derived(CONFIG[cashFlowType]);
 
 	let barCanvas = $state<HTMLCanvasElement>();
 	let barChartInstance: Chart | null = null;
@@ -35,11 +44,10 @@
 	let donutChartInstance: Chart | null = null;
 
 	let excludedCategories = $state<string[]>([]);
-
 	let isDropdownOpen = $state(false);
 
 	onMount(() => {
-		const saved = localStorage.getItem("expenses_excluded_categories");
+		const saved = localStorage.getItem(config.storageKey);
 		if (saved) {
 			excludedCategories = JSON.parse(saved);
 		}
@@ -59,55 +67,43 @@
 		} else {
 			excludedCategories = [...excludedCategories, category];
 		}
-		localStorage.setItem("expenses_excluded_categories", JSON.stringify(excludedCategories));
+		localStorage.setItem(config.storageKey, JSON.stringify(excludedCategories));
 	}
 
+	let typedPoints = $derived(points.filter((p: CategoryPoint) => p.cashFlowType === cashFlowType));
+
 	/**
-	 * Holds a static list of available categories for the expenses checkboxes.
+	 * Holds a static list of available categories for the checkboxes,
+	 * based on the selected cash flow type (income or expense).
 	 */
-	let allCategories = $derived.by<string[]>(() => {
-		const unique = new Set<string>(
-			points
-				.filter((p: CategoryPoint) => p.cashFlowType === "expense")
-				.map((p: CategoryPoint) => p.category),
-		);
-		return Array.from(unique).sort();
-	});
+	let allCategories = $derived.by<string[]>(() =>
+		Array.from(new Set<string>(typedPoints.map((p: CategoryPoint) => p.category))).sort(),
+	);
 
 	let visiblePoints = $derived.by(() => {
-		if (timeRange === "all") return points;
+		if (timeRange === "all") return typedPoints;
 
 		const now = new Date();
+		const start =
+			timeRange === "month"
+				? new Date(now.getFullYear(), now.getMonth(), 1)
+				: new Date(now.getFullYear(), 0, 1);
 
-		if (timeRange === "month") {
-			const start = new Date(now.getFullYear(), now.getMonth(), 1);
-			return points.filter((p: CategoryPoint) => new Date(p.x) >= start);
-		}
-
-		if (timeRange === "year") {
-			const start = new Date(now.getFullYear(), 0, 1);
-			return points.filter((p: CategoryPoint) => new Date(p.x) >= start);
-		}
-
-		return points;
+		return typedPoints.filter((p: CategoryPoint) => new Date(p.date) >= start);
 	});
 
-	let categoryExpenseTotals = $derived.by(() => {
+	let categoryTotals = $derived.by(() => {
 		const totals = new SvelteMap<string, number>();
 
-		for (const point of visiblePoints.filter(
-			(p: CategoryPoint) =>
-				p.cashFlowType === "expense" && !excludedCategories.includes(p.category),
-		)) {
-			totals.set(point.category, (totals.get(point.category) ?? 0) + point.y);
+		for (const point of visiblePoints) {
+			if (excludedCategories.includes(point.category)) continue;
+			totals.set(point.category, (totals.get(point.category) ?? 0) + point.amount);
 		}
 
 		return [...totals.entries()].sort((a, b) => b[1] - a[1]);
 	});
 
-	let filteredTotalExpenses = $derived(
-		categoryExpenseTotals.reduce((sum, [, amount]) => sum + amount, 0),
-	);
+	let filteredTotal = $derived(categoryTotals.reduce((sum, [, amount]) => sum + amount, 0));
 
 	let activeCategoryCount = $derived(allCategories.length - excludedCategories.length);
 
@@ -118,6 +114,12 @@
 		if (isDropdownOpen && dropdownContainer && !dropdownContainer.contains(event.target as Node)) {
 			isDropdownOpen = false;
 		}
+	}
+
+	// Shared tooltip line so donut and bar can't drift apart.
+	function tooltipLines(amount: number) {
+		const percent = filteredTotal > 0 ? (amount / filteredTotal) * 100 : 0;
+		return [formatCurrency(amount), `${percent.toFixed(1)}% ${config.suffix}`];
 	}
 
 	$effect(() => {
@@ -138,7 +140,7 @@
 
 					ctx.save();
 
-					const text = formatCurrency(filteredTotalExpenses);
+					const text = formatCurrency(filteredTotal);
 
 					ctx.fillStyle = style.getPropertyValue("--text").trim() || "#333";
 					ctx.font = "bold 24px sans-serif";
@@ -147,15 +149,12 @@
 					const centerX = (chartArea.left + chartArea.right) / 2;
 					const centerY = (chartArea.top + chartArea.bottom) / 2;
 
-					const textWidth = ctx.measureText(text).width;
-
-					ctx.fillText(text, centerX - textWidth / 2, centerY);
+					ctx.fillText(text, centerX - ctx.measureText(text).width / 2, centerY);
 
 					ctx.font = "14px sans-serif";
 					ctx.fillStyle = style.getPropertyValue("--text-muted").trim() || "#888";
 					const labelText = "Total";
-					const labelWidth = ctx.measureText(labelText).width;
-					ctx.fillText(labelText, centerX - labelWidth / 2, centerY + 25);
+					ctx.fillText(labelText, centerX - ctx.measureText(labelText).width / 2, centerY + 25);
 
 					ctx.restore();
 				},
@@ -164,11 +163,11 @@
 			donutChartInstance = new Chart<"doughnut", number[], string>(donutCanvas, {
 				type: "doughnut",
 				data: {
-					labels: categoryExpenseTotals.map(([name]) => name),
+					labels: categoryTotals.map(([name]) => name),
 					datasets: [
 						{
-							data: categoryExpenseTotals.map(([, amount]) => amount),
-							backgroundColor: generatePalette(primary, categoryExpenseTotals.length),
+							data: categoryTotals.map(([, amount]) => amount),
+							backgroundColor: generatePalette(primary, categoryTotals.length),
 							borderColor: style.getPropertyValue("--bg").trim(),
 							borderWidth: 2,
 							hoverOffset: 8,
@@ -180,34 +179,20 @@
 					responsive: true,
 					cutout: "70%",
 					plugins: {
-						legend: {
-							display: false,
-						},
+						legend: { display: false },
 						tooltip: {
 							enabled: true,
 							backgroundColor: tooltipBg,
 							titleColor: tooltipText,
 							bodyColor: tooltipText,
-							titleFont: {
-								size: 14,
-								weight: "bold",
-							},
-							bodyFont: {
-								size: 14,
-							},
+							titleFont: { size: 14, weight: "bold" },
+							bodyFont: { size: 14 },
 							padding: 12,
 							cornerRadius: 8,
 							displayColors: false,
 							callbacks: {
 								title: (context) => context[0].label,
-
-								label: (context) => {
-									const amount = context.parsed;
-									const percent =
-										filteredTotalExpenses > 0 ? (amount / filteredTotalExpenses) * 100 : 0;
-
-									return [formatCurrency(amount), `${percent.toFixed(1)}% of spending`];
-								},
+								label: (context) => tooltipLines(context.parsed),
 							},
 						},
 					},
@@ -219,11 +204,11 @@
 			barChartInstance = new Chart(barCanvas, {
 				type: "bar",
 				data: {
-					labels: categoryExpenseTotals.map(([name]) => name),
+					labels: categoryTotals.map(([name]) => name),
 					datasets: [
 						{
 							label: "Amount",
-							data: categoryExpenseTotals.map(([, amount]) => amount),
+							data: categoryTotals.map(([, amount]) => amount),
 							backgroundColor: primary,
 						},
 					],
@@ -233,46 +218,33 @@
 					responsive: true,
 					maintainAspectRatio: false,
 					plugins: {
-						legend: {
-							display: false,
-						},
+						legend: { display: false },
 						tooltip: {
 							backgroundColor: tooltipBg,
 							titleColor: tooltipText,
 							bodyColor: tooltipText,
 							callbacks: {
-								label: (ctx) => {
-									const amount = ctx.parsed.x ?? 0;
-									const percent =
-										filteredTotalExpenses === 0 ? 0 : (amount / filteredTotalExpenses) * 100;
-
-									return [formatCurrency(amount), `${percent.toFixed(1)}% of spending`];
-								},
+								label: (ctx) => tooltipLines(ctx.parsed.x ?? 0),
 							},
 						},
 					},
 					scales: {
 						x: {
-							grid: {
-								color: grid,
-							},
+							grid: { color: grid },
 							ticks: {
 								color: tick,
 								callback: (value) => formatCurrency(Number(value)),
 							},
 						},
 						y: {
-							grid: {
-								display: false,
-							},
-							ticks: {
-								color: tick,
-							},
+							grid: { display: false },
+							ticks: { color: tick },
 						},
 					},
 				},
 			});
 		}
+
 		return () => {
 			barChartInstance?.destroy();
 			donutChartInstance?.destroy();
@@ -281,20 +253,18 @@
 
 	$effect(() => {
 		if (donutChartInstance) {
-			donutChartInstance.data.labels = categoryExpenseTotals.map(([name]) => name);
-			donutChartInstance.data.datasets[0].data = categoryExpenseTotals.map(([, amount]) => amount);
+			donutChartInstance.data.labels = categoryTotals.map(([name]) => name);
+			donutChartInstance.data.datasets[0].data = categoryTotals.map(([, amount]) => amount);
 			donutChartInstance.data.datasets[0].backgroundColor = generatePalette(
 				getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),
-				categoryExpenseTotals.length,
+				categoryTotals.length,
 			);
-
 			donutChartInstance.update();
 		}
 
 		if (barChartInstance) {
-			barChartInstance.data.labels = categoryExpenseTotals.map(([name]) => name);
-			barChartInstance.data.datasets[0].data = categoryExpenseTotals.map(([, amount]) => amount);
-
+			barChartInstance.data.labels = categoryTotals.map(([name]) => name);
+			barChartInstance.data.datasets[0].data = categoryTotals.map(([, amount]) => amount);
 			barChartInstance.update();
 		}
 	});

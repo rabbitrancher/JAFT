@@ -2,7 +2,7 @@
 	import { formatCurrency } from "$lib/utils/format";
 	import type { AccountBalance } from "$lib/types/graphs/types";
 
-	let { accounts } = $props<{ accounts: AccountBalance[] }>();
+	let { accounts = [] }: { accounts?: AccountBalance[] } = $props();
 </script>
 
 <div class="small-card-descriptions">

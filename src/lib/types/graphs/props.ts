@@ -18,5 +18,6 @@ export type NetWorthChartProps = {
 
 export type CategoryChartProps = {
 	points: CategoryPoint[];
+	cashFlowType: "income" | "expense";
 	timeRange?: TimeRange;
 };

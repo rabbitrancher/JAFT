@@ -44,7 +44,9 @@
 
 	/**
 	 * The current view mode of the graph.
+	 *
 	 * Can be one of "combined", "byAccount", or "byType".
+	 *
 	 * Default is "combined".
 	 */
 	let viewMode = $state<"combined" | "byAccount" | "byAccountType">("combined");

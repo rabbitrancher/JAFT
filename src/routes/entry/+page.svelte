@@ -10,7 +10,7 @@
 
 	let descriptionRequired = $state<boolean>(false);
 
-	// on page load, if there's no local storage for if categories have be enforced, assume they are. Additionally, if there's no local storage for if a description is required, assume it is not.
+	// on page load, if there's no local storage for if 'categories are enforced', assume they are. Additionally, if there's no local storage for if a 'description is required', assume it is not.
 	onMount(() => {
 		const categoriesEnforcedSaved = localStorage.getItem("categories_enforced");
 		if (categoriesEnforcedSaved != null) {
@@ -112,8 +112,8 @@
 
 	<div class="field">
 		<label for="account">
-			{#if entryType !== "transfer"}Account:{:else}From Account:{/if}</label
-		>
+			{#if entryType !== "transfer"}Account:{:else}From Account:{/if}
+		</label>
 		<select id="account" name="account" bind:value={accountId}>
 			{#each accounts as account (account.id)}
 				<option value={account.id}>{account.name}</option>

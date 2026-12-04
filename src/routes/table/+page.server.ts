@@ -1,7 +1,7 @@
-import type { accounts, categories } from "$lib/server/db/schema";
+import type { categories } from "$lib/server/db/schema";
+import type { Account } from "$lib/types/accounts";
 import type { Entry } from "$lib/types/entries";
 
-type Account = typeof accounts.$inferSelect;
 type Category = typeof categories.$inferSelect;
 
 /**

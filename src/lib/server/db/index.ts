@@ -1,19 +1,20 @@
-import { drizzle } from "drizzle-orm/bun-sqlite";
-import { Database } from "bun:sqlite";
+import { drizzle, type SQLiteBunDatabase } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
-import * as schema from "./schema.js";
 
-let _db: ReturnType<typeof drizzle> | null = null;
+type AppDatabase = SQLiteBunDatabase;
 
-function getDb() {
-	if (_db) return _db;
+let _db: AppDatabase | null = null;
+
+function getDb(): AppDatabase {
+	if (_db) {
+		return _db;
+	}
 
 	const dbPath = process.env.DATABASE_URL ?? "finances.db";
 	console.log("Connecting to database at:", dbPath);
-	const sqlite = new Database(dbPath);
-	console.log("Database connected");
 
-	_db = drizzle({ client: sqlite, schema });
+	_db = drizzle(dbPath);
+	console.log("Database connected");
 
 	console.log("Running migrations...");
 	migrate(_db, { migrationsFolder: "drizzle" });
@@ -22,8 +23,8 @@ function getDb() {
 	return _db;
 }
 
-export const db = new Proxy({} as ReturnType<typeof drizzle>, {
+export const db = new Proxy({} as AppDatabase, {
 	get(_target, prop) {
-		return getDb()[prop as keyof ReturnType<typeof drizzle>];
+		return getDb()[prop as keyof AppDatabase];
 	},
 });

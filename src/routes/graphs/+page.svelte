@@ -27,12 +27,15 @@
 
 	// lazy load the chart so Chart.js only runs in the browser
 	let NetWorthChartComponent = $state<Component<NetWorthChartProps> | null>(null);
-	let ExpensesCategoryChartComponent = $state<Component<CategoryChartProps> | null>(null);
-	let IncomeCategoryChartComponent = $state<Component<CategoryChartProps> | null>(null);
+	let CategoryChartComponent = $state<Component<CategoryChartProps> | null>(null);
 
 	let netWorthLoadError = $state<string | null>(null);
-	let expensesCategoryLoadError = $state<string | null>(null);
-	let incomeCategoryLoadError = $state<string | null>(null);
+	let categoryChartLoadError = $state<string | null>(null);
+
+	const categorySections = [
+		{ type: "expense", title: "Expenses by Category" },
+		{ type: "income", title: "Income by Category" },
+	] as const;
 
 	let selectedTimeRange = $state<TimeRange>("all");
 
@@ -165,9 +168,9 @@
 		return { income: incomes.total || 0, expenses: expenses.total || 0 };
 	});
 
-	// Spending Trends card follows the same account filter; every account
-	// (even ones with zero expenses) has an entry in byAccount, so this
-	// always resolves to a real (if all-zero) TrendSummary.
+	// Spending Trends card follows the account filter. Every account (even ones
+	// with zero expenses) has an entry in byAccount, so this always resolves to
+	// a real (if all-zero) TrendSummary.
 	let activeTrendSummary = $derived(
 		selectedAccountFilter === null
 			? data.trendCards.summary
@@ -184,7 +187,7 @@
 				: (data.popularDescriptions.byAccount[selectedAccountFilter] ?? []),
 	);
 	/**
-	 * Helper method to display text on the cards depending on the view
+	 * Helper to get the display text on the cards depending on the view
 	 */
 	let timeRangeLabel = $derived.by(() => {
 		if (selectedTimeRange === "month") return "(This Month)";
@@ -203,20 +206,10 @@
 		}
 
 		try {
-			// attach the separate page with the expenses per category graphs
-			const module = await import("./ExpensesPerCategoryGraphs.svelte");
-			ExpensesCategoryChartComponent = module.default as Component<CategoryChartProps>;
+			const module = await import("./CategoryChart.svelte");
+			CategoryChartComponent = module.default as Component<CategoryChartProps>;
 		} catch (e) {
-			expensesCategoryLoadError = "Failed to load chart. Please refresh the page.";
-			console.log(e);
-		}
-
-		try {
-			// attach the separate page with the income per category graphs
-			const module = await import("./IncomePerCategoryGraphs.svelte");
-			IncomeCategoryChartComponent = module.default as Component<CategoryChartProps>;
-		} catch (e) {
-			incomeCategoryLoadError = "Failed to load chart. Please refresh the page.";
+			categoryChartLoadError = "Failed to load chart. Please refresh the page.";
 			console.log(e);
 		}
 	});
@@ -367,16 +360,17 @@
 		<TrendCards summary={activeTrendSummary} />
 	</div>
 
-	<!-- Expenses by category graphs-->
-	{#if expensesCategoryLoadError}
-		<p class="error">{expensesCategoryLoadError}</p>
-	{:else}
+	<!-- Expenses/incomes by category graphs-->
+	{#each categorySections as section (section.type)}
 		<div class="chart-section">
-			<h2>Expenses by Category</h2>
+			<h2>{section.title}</h2>
 			<div class="chart-container-stacked-graphs">
-				{#if ExpensesCategoryChartComponent}
-					<ExpensesCategoryChartComponent
+				{#if categoryChartLoadError}
+					<p class="error">{categoryChartLoadError}</p>
+				{:else if CategoryChartComponent}
+					<CategoryChartComponent
 						points={filteredCategoryPoints}
+						cashFlowType={section.type}
 						bind:timeRange={selectedTimeRange}
 					/>
 				{:else}
@@ -384,26 +378,7 @@
 				{/if}
 			</div>
 		</div>
-	{/if}
-
-	<!-- Income by category graphs-->
-	{#if incomeCategoryLoadError}
-		<p class="error">{incomeCategoryLoadError}</p>
-	{:else}
-		<div class="chart-section">
-			<h2>Income by Category</h2>
-			<div class="chart-container-stacked-graphs">
-				{#if IncomeCategoryChartComponent}
-					<IncomeCategoryChartComponent
-						points={filteredCategoryPoints}
-						bind:timeRange={selectedTimeRange}
-					/>
-				{:else}
-					<p class="loading-text">Loading chart...</p>
-				{/if}
-			</div>
-		</div>
-	{/if}
+	{/each}
 
 	<!-- Popular Descriptions grid -->
 	<div class="chart-section">

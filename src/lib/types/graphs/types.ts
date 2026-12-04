@@ -2,6 +2,33 @@ import type { AccountId, AccountType } from "$lib/types/accounts";
 import type { TransactionType } from "../entries";
 
 /**
+ * Represents a range of time that can be used to filter data.
+ */
+export type TimeRange = "all" | "month" | "year";
+
+/**
+ * "YYYY-MM-DD"
+ */
+export type DateString = string;
+
+/**
+ * Represents a monetary value.
+ */
+export type Balance = number;
+
+/**
+ * Represents a change (positive or negative) to a balance.
+ */
+export type BalanceChange = number;
+
+export type DailyBalanceChanges = Record<DateString, BalanceChange>;
+
+/**
+ * Represents the type of a cash flow, either an income or an expense. Transfers are not included, since those do not add / take away money from the total value of all accounts.
+ */
+export type CashFlowType = Exclude<TransactionType, "transfer">;
+
+/**
  * Represents a point on a chart with a date string x-axis and a numeric y-axis.
  */
 export interface DataPoint {
@@ -16,35 +43,10 @@ export interface DataPoint {
 }
 
 /**
- * Represents a range of time that can be used to filter data.
- */
-export type TimeRange = "all" | "month" | "year";
-
-export type DateString = string;
-
-export type Balance = number;
-
-export type BalanceChange = number;
-
-export type DailyBalanceChanges = Record<DateString, BalanceChange>;
-
-/**
- * Represents the type of a cash flow, either an income or an expense. Transfers are not included, since those do not add / take away money from the total value of all accounts.
- */
-export type CashFlowType = Exclude<TransactionType, "transfer">;
-/**
  * Represents a point on the category chart with a date string x-axis, a numeric
  * y-axis, and a category label.
  */
-export interface CategoryPoint {
-	/**
-	 * The date string represented by this data point.
-	 */
-	x: string;
-	/**
-	 * The numeric value of this data point.
-	 */
-	y: Balance;
+export interface CategoryPoint extends DataPoint {
 	/**
 	 * The category label associated with this data point.
 	 */
@@ -59,20 +61,20 @@ export interface CategoryPoint {
 	 */
 	accountId: AccountId;
 	/**
-	 * The account type this entry belongs to, so the client can filter to a single
-	 * account type.
+	 * The account type this entry belongs to, so the client can filter to a
+	 * single account type.
 	 */
 	accountType: AccountType;
 }
 
 /**
- * Represents income or expense totals across three windows: all time, this
+ * Represents income - expense totals across three windows: all time, this
  * calendar year, and this calendar month.
  */
 export interface MoneyMovement {
-	total: number;
-	thisYear: number;
-	thisMonth: number;
+	total: Balance;
+	thisYear: Balance;
+	thisMonth: Balance;
 }
 
 /**
@@ -83,7 +85,7 @@ export interface FinancialSummary {
 	/**
 	 * The current net worth.
 	 */
-	currentNetWorth: number;
+	currentNetWorth: Balance;
 	/**
 	 * The total income, including all time, yearly, and monthly totals.
 	 */
@@ -136,17 +138,17 @@ export interface TrendPoint {
  * Represents a summary of spending trends.
  */
 export interface TrendSummary {
-	currentMonth: number;
-	previousMonth: number;
+	currentMonth: Balance;
+	previousMonth: Balance;
 	percentChangeVsLastMonth: number | null;
-	threeMonthAverage: number | null;
+	threeMonthAverage: Balance | null;
 	percentChangeVsAverage: number | null;
-	highestMonth: { label: string; total: number } | null;
-	lowestMonth: { label: string; total: number } | null;
-	yearToDate: number;
-	allTimeMonthlyAverage: number;
-	projectedThisMonth: number | null;
-	biggestExpense: { description: string | null; amount: number } | null;
+	highestMonth: { label: string; total: Balance } | null;
+	lowestMonth: { label: string; total: Balance } | null;
+	yearToDate: Balance;
+	allTimeMonthlyAverage: Balance;
+	projectedThisMonth: Balance | null;
+	biggestExpense: { description: string | null; amount: Balance } | null;
 }
 
 /**
