@@ -3,6 +3,7 @@
 	import { ChevronDown } from "@lucide/svelte";
 	import Fuse from "fuse.js";
 	import { onMount } from "svelte";
+	import { formatLocalDate } from "$lib/utils/format";
 
 	let { form, data } = $props();
 
@@ -82,8 +83,11 @@
 		showDescriptionSuggestions = false;
 	}
 
-	// default date to today
-	const today = new Date().toISOString().split("T")[0];
+	// Default date to today. The server can be in another time zone, so the browser sets it on load.
+	let today = $state("");
+	onMount(() => {
+		today = formatLocalDate(new Date());
+	});
 
 	type entryTypes = "expense" | "income" | "transfer";
 	let entryType = $state<entryTypes>();
@@ -196,7 +200,7 @@
 
 	<div class="field">
 		<label for="date">Date:</label>
-		<input type="date" id="date" name="date" value={today} required />
+		<input type="date" id="date" name="date" defaultValue={today} required />
 	</div>
 
 	<button type="submit" class="button">Save Entry</button>

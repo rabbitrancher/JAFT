@@ -27,6 +27,15 @@ export function formatCurrency(value: number): string {
 }
 
 /**
+ * Formats a date as "YYYY-MM-DD" in local time. `toISOString` would give the UTC day.
+ */
+export function formatLocalDate(date: Date): string {
+	const month = String(date.getMonth() + 1).padStart(2, "0");
+	const day = String(date.getDate()).padStart(2, "0");
+	return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
  * Formats a "YYYY-MM" key as a short human-readable month, e.g. "2026-06" -> "Jun 2026"
  */
 export function formatMonthLabel(monthKey: string): string {
