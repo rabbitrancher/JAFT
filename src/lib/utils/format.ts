@@ -17,9 +17,10 @@ export function toSentenceCase(str: string): string {
 }
 
 /**
- * Formats a number as USD currency
+ * Formats a number in cents (120) as USD currency ($1.20)
  */
-export function formatCurrency(value: number): string {
+export function formatCurrency(cents: number): string {
+	const value = cents / 100;
 	return new Intl.NumberFormat("en-US", {
 		style: "currency",
 		currency: "USD",
@@ -27,7 +28,7 @@ export function formatCurrency(value: number): string {
 }
 
 /**
- * Formats a date as "YYYY-MM-DD" in local time. `toISOString` would give the UTC day.
+ * Formats a date as "YYYY-MM-DD" in local time.
  */
 export function formatLocalDate(date: Date): string {
 	const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -44,4 +45,18 @@ export function formatMonthLabel(monthKey: string): string {
 		month: "short",
 		year: "numeric",
 	});
+}
+
+/**
+ * Converts a dollar value to total cents.
+ */
+export function toCents(input: string | number): number {
+	return Math.round(Number(input) * 100);
+}
+
+/**
+ * Coverts cents into a dollar string.
+ */
+export function fromCents(cents: number): string {
+	return (cents / 100).toFixed(2);
 }

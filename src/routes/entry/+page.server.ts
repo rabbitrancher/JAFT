@@ -2,7 +2,7 @@ import { eq, isNotNull } from "drizzle-orm";
 import { db } from "$lib/server/db";
 import { entries, categories, accounts } from "$lib/server/db/schema";
 import type { Actions } from "./$types";
-import { toSentenceCase, toTitleCase } from "$lib/utils/format";
+import { toCents, toSentenceCase, toTitleCase } from "$lib/utils/format";
 import type { TransactionType } from "$lib/types/entries";
 
 export const actions: Actions = {
@@ -17,7 +17,7 @@ export const actions: Actions = {
 	default: async ({ request }) => {
 		const formData = await request.formData();
 
-		const amount = Number(formData.get("amount"));
+		const amount = toCents(String(formData.get("amount")));
 		const type = String(formData.get("type")) as TransactionType;
 		const accountId = Number(formData.get("account"));
 

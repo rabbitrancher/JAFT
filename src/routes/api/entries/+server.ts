@@ -3,7 +3,7 @@ import { entries, categories, accounts } from "$lib/server/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { json, type RequestHandler } from "@sveltejs/kit";
-import { toSentenceCase, toTitleCase } from "$lib/utils/format";
+import { toCents, toSentenceCase, toTitleCase } from "$lib/utils/format";
 import type { TransactionType } from "$lib/types/entries";
 
 const account = alias(accounts, "account");
@@ -96,7 +96,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			.get();
 
 		await db.insert(entries).values({
-			amount: Number(body.amount),
+			amount: toCents(body.amount),
 			type: body.type,
 			account_id: db_account.id,
 			to_account_id: db_to_account.id,
@@ -129,7 +129,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	await db.insert(entries).values({
-		amount: Number(body.amount),
+		amount: toCents(body.amount),
 		type: body.type,
 		account_id: db_account.id,
 		category_id: db_category.id,

@@ -16,6 +16,7 @@ import type {
 	TrendPoint,
 	AccountBalance,
 } from "$lib/types/graphs/types";
+import { formatLocalDate } from "$lib/utils/format";
 import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 
 /**
@@ -89,7 +90,9 @@ async function getSummaryAndNetWorth() {
 
 	const accountTypeById = new Map(allAccounts.map((a) => [a.id, a.type]));
 
-	const now = new Date();
+	const today = new Date();
+
+	const now = formatLocalDate(today);
 
 	const incomes: MoneyMovement = {
 		total: 0,
@@ -109,9 +112,9 @@ async function getSummaryAndNetWorth() {
 	const incomesByType = new Map<AccountType, MoneyMovement>();
 	const expensesByType = new Map<AccountType, MoneyMovement>();
 
-	const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
+	const monthStart = formatLocalDate(new Date(today.getFullYear(), today.getMonth(), 1));
 
-	const yearStart = new Date(now.getFullYear(), 0, 1).toISOString().split("T")[0];
+	const yearStart = formatLocalDate(new Date(today.getFullYear(), 0, 1));
 
 	const dailyNetChanges: DailyBalanceChanges = {};
 	const dailyNetChangeByAccount = new Map<AccountId, DailyBalanceChanges>();
@@ -211,7 +214,7 @@ async function getSummaryAndNetWorth() {
 	allEntries.forEach((e) => {
 		if (!e.date) return;
 
-		const dateStr = new Date(e.date + "T00:00:00").toISOString().split("T")[0];
+		const dateStr = e.date;
 
 		// transfers move money between two of the user's own accounts, so they
 		// net to zero for overall net worth, but they do shift each account's
@@ -268,7 +271,7 @@ async function getSummaryAndNetWorth() {
 	function buildRunningPoints(startingBalance: Balance, changes: DailyBalanceChanges): DataPoint[] {
 		const sortedDates = Object.keys(changes).sort();
 
-		const baselineDate = sortedDates.length > 0 ? sortedDates[0] : now.toISOString().split("T")[0];
+		const baselineDate = sortedDates.length > 0 ? sortedDates[0] : now;
 
 		const points: DataPoint[] = [{ date: baselineDate, amount: startingBalance }];
 
@@ -415,7 +418,7 @@ async function getCategoryChart() {
 			} => e.category !== null && e.accountType !== null && !!e.date,
 		)
 		.map((e) => ({
-			date: new Date(e.date + "T00:00:00").toISOString().split("T")[0],
+			date: e.date,
 			amount: Math.abs(e.amount),
 			category: e.category,
 			cashFlowType: e.type,
@@ -461,7 +464,7 @@ async function getSpendingTrends() {
 	const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 	const previousMonthKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
 	const currentYear = String(now.getFullYear());
-	const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
+	const monthStart = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
 	const dayOfMonth = now.getDate();
 	const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { DEFAULT_SELECTED_HEADERS, type ValidColumnKey } from "$lib/types/tableHeaders.js";
-	import { toTitleCase } from "$lib/utils/format.js";
+	import { fromCents, toTitleCase } from "$lib/utils/format.js";
 	import { onMount, tick } from "svelte";
 	import {
 		ChevronDown,
@@ -281,7 +281,7 @@
 		curEditId = entry.id;
 		editValues = {
 			date: entry.date,
-			amount: entry.amount,
+			amount: entry.amount / 100,
 			type: entry.type as TransactionType,
 			account: entry.account,
 			to_account: entry.to_account ?? "",
@@ -437,9 +437,10 @@
 									? "Sorted: Low to High"
 									: "Sorted: High to Low"
 								: "Click to sort by " + header.header.label}
-							>{header.header.label}
-							<span
-								>{#if header.header.key === curSortKey}
+						>
+							{header.header.label}
+							<span>
+								{#if header.header.key === curSortKey}
 									{#if header.header.key === curSortKey}
 										{#if curDir === "ASC"}
 											<ChevronUp size={14} />
@@ -450,8 +451,8 @@
 										<ChevronUp size={14} class="hidden" />
 									{/if}
 								{/if}
-							</span></th
-						>
+							</span>
+						</th>
 					{/if}
 				{/each}
 				<th class="icon-col hidden"></th>
@@ -575,7 +576,7 @@
 									{#if header.header.key === "date"}
 										{new Date(entry.date + "T00:00:00").toLocaleDateString()}
 									{:else if header.header.key === "amount"}
-										${entry.amount.toFixed(2)}
+										${fromCents(entry.amount)}
 									{:else if header.header.key === "type"}
 										{toTitleCase(entry.type)}
 									{:else}

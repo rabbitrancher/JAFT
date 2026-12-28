@@ -69,16 +69,13 @@
 	 */
 	function filterByTimeRange(points: DataPoint[]) {
 		if (timeRange === "all") return points;
+
 		const now = new Date();
-		if (timeRange === "month") {
-			const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
-			return points.filter((p) => p.date >= start);
-		}
-		if (timeRange === "year") {
-			const start = new Date(now.getFullYear(), 0, 1).toISOString().split("T")[0];
-			return points.filter((p) => p.date >= start);
-		}
-		return points;
+		const year = now.getFullYear();
+		const month = String(now.getMonth() + 1).padStart(2, "0");
+
+		const start = timeRange === "month" ? `${year}-${month}-01` : `${year}-01-01`;
+		return points.filter((p) => p.date >= start);
 	}
 
 	let visiblePoints = $derived(filterByTimeRange(points));

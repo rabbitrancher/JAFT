@@ -3,7 +3,7 @@ import { db } from "$lib/server/db";
 import { entries, categories, accounts } from "$lib/server/db/schema";
 import { eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { toTitleCase, toSentenceCase } from "$lib/utils/format";
+import { toTitleCase, toSentenceCase, toCents } from "$lib/utils/format";
 import type { TransactionType } from "$lib/types/entries";
 
 const account = alias(accounts, "account");
@@ -62,8 +62,8 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 	if (updates.date) {
 		safeUpdates.date = String(updates.date);
 	}
-	if (updates.amount) {
-		safeUpdates.amount = Number(updates.amount);
+	if (updates.amount !== undefined) {
+		safeUpdates.amount = toCents(updates.amount);
 		if (Number(safeUpdates.amount) < 0) {
 			return json({ error: "Can't have a negative amount" }, { status: 400 });
 		}

@@ -105,7 +105,7 @@ export const GET: RequestHandler = async () => {
 			name: a.name,
 			type: a.type,
 			startingBalance: a.startingBalance,
-			balance: Number((a.startingBalance + (netByAccount[a.id] ?? 0)).toFixed(2)),
+			balance: a.startingBalance + (netByAccount[a.id] ?? 0),
 		}))
 		.sort((a, b) => (countByAccount[b.id] ?? 0) - (countByAccount[a.id] ?? 0));
 
